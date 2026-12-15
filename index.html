@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SurgiLog</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="surgilog-192.png"><link rel="apple-touch-icon" href="surgilog-192.png"><meta name="theme-color" content="#0b4a50">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="surgilog-192.png"><link rel="apple-touch-icon" sizes="192x192" href="surgilog-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SurgiLog"><meta name="theme-color" content="#0b4a50">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src data:; img-src 'self' blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <style>
@@ -29,6 +29,7 @@ body.out{background:var(--drape);padding:0}body.out>:not(#login):not(#toast):not
 <div id="login"><img src="surgilog-192.png" alt="" width="96" height="96" style="border-radius:22px;box-shadow:0 6px 20px #0005"><strong>SurgiLog</strong><p>Your surgical logbook, kept in your own Google Drive.</p>
 <button class="b" id="gin">Sign in with Google</button><p id="lm" role="alert" class="s"></p>
 <button class="b" id="inst" hidden style="background:transparent;color:#fff;border-color:#5b8c90">Install SurgiLog</button>
+<div id="ios" hidden style="background:#fff;color:#10272a;border-radius:14px;padding:16px 18px"><b>Add SurgiLog to your Home Screen</b><p id="iosb" style="font-size:16px;margin:8px 0" hidden>First open this page in Safari. Apps such as WhatsApp or Instagram may open links in their own browser, which cannot add it.</p><ol style="margin:8px 0 0;padding-left:20px;font-size:16px"><li>Tap <b>Share</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0a6ecb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>. If you cannot see it, tap <b>•••</b> first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Keep <b>Open as Web App</b> on if it is shown, then tap <b>Add</b>.</li></ol></div>
 <p class="s">SurgiLog can only open files it creates in your Drive. Patient details are confidential: keep identifiable data only if your hospital allows it, and lock your phone and Google account.</p><p class="s"><a href="privacy.html" style="color:#fff">Privacy policy</a> &nbsp; <a href="terms.html" style="color:#fff">Terms of service</a></p></div>
 <style>
 header{background:var(--drape);color:#fff}
@@ -70,6 +71,7 @@ section{padding-block:30px 6px}
 <div class="w"><div class="k" id="kpi"></div>
 <section><h2>Cases by specialty</h2><div id="sps" style="margin-top:8px"></div></section>
 <section><h2>Your role, by operation</h2><div class="lg" id="lg"></div><div id="ops"></div><button class="t" id="more" aria-controls="ops" hidden></button></section>
+<section id="ebox" hidden><h2>Endoscopy, by procedure</h2><div class="lg" id="elg"></div><div id="eops"></div><p class="s" id="efix" hidden></p></section>
 </div>
 </div>
 
@@ -571,10 +573,14 @@ const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'
 const R=['Surgeon','First assistant','Second assistant','Observer'],U=['Elective','Emergency'],CD=['','I','II','IIIa','IIIb','IVa','IVb','V'];
 const K=['date','urgency','name','ic','mrn','hospital','diagnosis','operation','specialty','role','consultant','comp','cd','notes'];
 const SP=['General surgery','Upper GI and bariatric','Colorectal','Hepatobiliary','Breast and endocrine','Vascular','Trauma','Urology','Paediatric surgery','Plastic surgery','Neurosurgery','Cardiothoracic','Orthopaedics','Endoscopy','Other'],NS='Not set',sp=c=>c.specialty||NS;
+/* endoscopy has its own roles; older scopes logged as Surgeon need the person to choose */
+const EN='Endoscopy',ER=['Performed independently','Performed under supervision','Assisted','Observed'],isE=c=>c.specialty===EN;
+const fit=(v,e)=>e?(ER.includes(v)?v:{'First assistant':ER[2],'Second assistant':ER[2],Observer:ER[3]}[v]||''):(R.includes(v)?v:{[ER[0]]:R[0],[ER[1]]:R[0],[ER[3]]:R[3]}[v]||'');
+const rl=c=>isE(c)?fit(c.role,true):c.role,lead=c=>isE(c)?ER.slice(0,2).includes(rl(c)):c.role===R[0];
 const RULE=[[5,/arterio-?venous|\bavf\b|embolectomy|aneurysm|varicose|endarterectomy|popliteal|angioplasty|amputation/],[3,/chole|hepat|liver|pancrea|whipple|biliary|\bbile|splenectomy/],[1,/gastr(ic|ectomy|ojejun|oscop)|sleeve|bariatric|obesity|o?esophag|fundoplication|hiatus|duoden/],[2,/colectomy|colon|colorect|sigmoid|\brect|anterior resection|hartmann|ha?emorrhoid|fistula|perianal|colostomy|ileostomy|caec/],[4,/mastectomy|breast|thyroid|adrenal/],[7,/ureter|nephr|prostat|cystoscop|turp|orchi|circumcision|testic/],[10,/crani|burr hole|subdural/],[9,/skin graft|\bflap|\bburn/],[11,/thoracotomy|lobectomy|cabg|chest (tube|drain)/],[12,/fractur|arthro|fixation of/],[6,/trauma|stab|damage control/]],GEN=/append|hernia|laparo|abscess|lipoma|debridement|excision|obstruction/;
 const ENDO=/\bogds?\b|\begd\b|\bercp\b|\bo?esophago-?gastro-?duodenoscop|gastroscop|colonoscop|sigmoidoscop|proctoscop|enteroscop|\bendoscopy\b|endoscopic (retrograde|ultrasound|mucosal|submucosal|variceal|band|polyp|h(a)?emosta|stent|dilat|biops)|polypectomy|percutaneous endoscopic gastrostomy/,OPEN=/laparo|colectomy|gastrectomy|cholecystectomy|resection|hartmann/;
 function guess(op,dx){const o=String(op||'').toLowerCase();if(ENDO.test(o)&&!OPEN.test(o.replace('mucosal resection','')))return'Endoscopy';for(const t of[op,dx]){const x=String(t||'').toLowerCase();for(const [i,re] of RULE)if(re.test(x))return SP[i]}return GEN.test((op+' '+dx).toLowerCase())?SP[0]:''}
-function share(l){const m={};l.forEach(c=>{const k=sp(c);(m[k]??=[k,0,0,0])[1]++;if(c.role===R[0])m[k][2]++});const a=Object.values(m).sort((x,y)=>(x[0]===NS)-(y[0]===NS)||y[1]-x[1]||x[0].localeCompare(y[0]));a.forEach(x=>x[3]=+(100*x[1]/l.length).toFixed(1));return a}
+function share(l){const m={};l.forEach(c=>{const k=sp(c);(m[k]??=[k,0,0,0])[1]++;if(lead(c))m[k][2]++});const a=Object.values(m).sort((x,y)=>(x[0]===NS)-(y[0]===NS)||y[1]-x[1]||x[0].localeCompare(y[0]));a.forEach(x=>x[3]=+(100*x[1]/l.length).toFixed(1));return a}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const ago=n=>{const d=new Date;d.setDate(d.getDate()-n);return iso(d)};
 const nice=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
@@ -613,7 +619,9 @@ let it;function idle(){clearTimeout(it);if(!document.body.classList.contains('ou
 for(const e of['pointerdown','keydown'])document.addEventListener(e,idle);
 $('gin').onclick=async()=>{const b=$('gin');if(!window.SURGILOG_CLIENT_ID)return $('lm').textContent='Google sign-in is not set up yet.';b.disabled=true;$('lm').textContent='Opening Google…';try{await signIn();$('lm').textContent='Opening your logbook…';await enter()}catch(e){tok=null;$('lm').textContent=why(e)}b.disabled=false};
 let ip;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});window.addEventListener('appinstalled',()=>$('inst').hidden=true);
-$('inst').onclick=async()=>{const p=ip;ip=null;$('inst').hidden=true;if(p){p.prompt();await p.userChoice}};
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+if(iOS&&!standalone){$('inst').hidden=false;$('iosb').hidden=/Safari\//.test(navigator.userAgent)&&!/FBAN|FBAV|Instagram|WhatsApp|Line\/|Telegram|GSA\//.test(navigator.userAgent)}
+$('inst').onclick=async()=>{if(iOS){$('ios').hidden=!$('ios').hidden;$('ios').scrollIntoView({block:'nearest'});return}const p=ip;ip=null;$('inst').hidden=true;if(p){p.prompt();await p.userChoice}};
 
 $('out').onclick=()=>signOut();
 let tt;function toast(m,undo){const t=$('toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
@@ -624,33 +632,34 @@ function go(v){if(location.hash==='#'+v)show();else location.hash=v}
 function show(){const v=V.includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';V.forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='export')libs().catch(()=>{});window.scrollTo(0,0);render()}
 window.addEventListener('hashchange',show);
 document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a?.hash==='#entry'&&edit)blank();if(a?.hash==='#cases')opF=''});
-const dot=r=>`<i class="dot" style="background:var(--r${Math.max(0,R.indexOf(r))})"></i>`;
-const card=c=>`<button class="c" data-id="${E(c.id)}"><b>${E(c.operation)}</b><span class="s">${E(nice(c.date))}</span><span class="s">${E([c.name,c.ic&&'IC '+c.ic,c.mrn&&'MRN '+c.mrn,c.diagnosis].filter(Boolean).join(' · '))}</span><span class="s">${dot(c.role)}${E([c.role,sp(c),c.consultant,c.hospital,c.urgency].filter(Boolean).join(' · '))}</span>${c.comp?`<em>${E(c.comp)}${c.cd?' (Clavien-Dindo '+E(c.cd)+')':''}</em>`:''}</button>`;
+const dot=c=>{const i=(isE(c)?ER:R).indexOf(rl(c));return`<i class="dot" style="background:var(--${i<0?'line':'r'+i})"></i>`};
+const card=c=>`<button class="c" data-id="${E(c.id)}"><b>${E(c.operation)}</b><span class="s">${E(nice(c.date))}</span><span class="s">${E([c.name,c.ic&&'IC '+c.ic,c.mrn&&'MRN '+c.mrn,c.diagnosis].filter(Boolean).join(' · '))}</span><span class="s">${dot(c)}${E([rl(c)||'Role to be updated',sp(c),c.consultant,c.hospital,c.urgency].filter(Boolean).join(' · '))}</span>${c.comp?`<em>${E(c.comp)}${c.cd?' (Clavien-Dindo '+E(c.cd)+')':''}</em>`:''}</button>`;
 function render(){
  const all=cases();
- const p=+$('per').value,d=p?all.filter(c=>c.date>=ago(p)):all,n=d.length,cnt=f=>d.filter(f).length;
+ const p=+$('per').value,d=p?all.filter(c=>c.date>=ago(p)):all,n=d.length,ds=d.filter(c=>!isE(c)),de=d.filter(isE),cnt=f=>d.filter(f).length;
  $('tot').textContent=n;
- $('kpi').innerHTML=[[n?Math.round(100*cnt(c=>c.role===R[0])/n)+'%':'0%','as surgeon'],[cnt(c=>c.urgency===U[1]),'emergency'],[cnt(c=>c.comp),'complications']].map(x=>`<div><b>${x[0]}</b><span class="s">${x[1]}</span></div>`).join('');
+ $('kpi').innerHTML=[[ds.length?Math.round(100*ds.filter(lead).length/ds.length)+'%':'–','as surgeon'],[cnt(c=>c.urgency===U[1]),'emergency'],[cnt(c=>c.comp),'complications']].map(x=>`<div><b>${x[0]}</b><span class="s">${x[1]}</span></div>`).join('');
  const sh=share(d),sm=sh.reduce((a,x)=>Math.max(a,x[1]),1);$('sps').innerHTML=sh.map(x=>`<button class="op" data-sp="${E(x[0])}"><b>${E(x[0])} <span class="s">${x[1]} ${x[1]===1?'case':'cases'}</span></b><span class="pc">${x[3]}%</span><div class="bar"><i style="width:${100*x[1]/sm}%;background:var(--r1)"></i></div></button>`).join('')||'<p class="none">Percentages appear here once you log a case.</p>';
- const m=new Map;d.forEach(c=>{const k=String(c.operation).trim(),l=k.toLowerCase();if(!m.has(l))m.set(l,{k,n:0,r:[0,0,0,0]});const o=m.get(l);o.n++;o.r[Math.max(0,R.indexOf(c.role))]++});
- const o=[...m.values()].sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k)),mx=o[0]?.n||1;
- $('more').hidden=o.length<=5;$('more').textContent=allOps?'Show top 5':'Show all '+o.length+' operations';
- $('ops').innerHTML=(allOps?o:o.slice(0,5)).map(x=>{const t=x.r.map((v,i)=>v?R[i]+' '+v:'').filter(Boolean).join(', ');return`<button class="op" data-op="${E(x.k)}" title="${t}" aria-label="${E(x.k)}: ${t}"><b>${E(x.k)}</b><span>${x.n}</span><div class="bar">${x.r.map((v,i)=>v?`<i style="width:${100*v/mx}%;background:var(--r${i})"></i>`:'').join('')}</div></button>`}).join('')||'<p class="none">Operations appear here once you log a case.</p>';
+ const bars=(l,set)=>{const m=new Map;l.forEach(c=>{const k=String(c.operation).trim(),x=k.toLowerCase();if(!m.has(x))m.set(x,{k,n:0,r:[0,0,0,0,0]});const o=m.get(x),i=set.indexOf(rl(c));o.n++;o.r[i<0?4:i]++});return[...m.values()].sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k))};
+ const draw=(o,set)=>{const mx=o[0]?.n||1;return o.map(x=>{const t=x.r.map((v,i)=>v?(set[i]||'Role to be updated')+' '+v:'').filter(Boolean).join(', ');return`<button class="op" data-op="${E(x.k)}" title="${t}" aria-label="${E(x.k)}: ${t}"><b>${E(x.k)}</b><span>${x.n}</span><div class="bar">${x.r.map((v,i)=>v?`<i style="width:${100*v/mx}%;background:var(--${i>3?'line':'r'+i})"></i>`:'').join('')}</div></button>`}).join('')};
+ const o=bars(ds,R);$('more').hidden=o.length<=5;$('more').textContent=allOps?'Show top 5':'Show all '+o.length+' operations';
+ $('ops').innerHTML=draw(allOps?o:o.slice(0,5),R)||'<p class="none">Operations appear here once you log a case.</p>';
+ $('ebox').hidden=!de.length;$('eops').innerHTML=draw(bars(de,ER),ER);const nf=de.filter(c=>!rl(c)).length;$('efix').hidden=!nf;$('efix').textContent=nf+(nf===1?' scope was':' scopes were')+' logged as Surgeon. Open and choose the endoscopy role.';
  const q=$('q').value.trim().toLowerCase(),fr=$('fr').value,fc=$('fc').value,fp=$('fp').value;
- let l=all.filter(c=>(!q||K.some(k=>String(c[k]??'').toLowerCase().includes(q)))&&(!fr||c.role===fr)&&(!fp||sp(c)===fp)&&(fc===''||!!c.comp===(fc==='1')));if($('fs').value==='1')l.reverse();
+ let l=all.filter(c=>(!q||K.some(k=>String(c[k]??'').toLowerCase().includes(q)))&&(!fr||rl(c)===fr)&&(!fp||sp(c)===fp)&&(fc===''||!!c.comp===(fc==='1')));if($('fs').value==='1')l.reverse();
  $('n').textContent=l.length+' of '+all.length;const mo=new Map;l.forEach(c=>{const k=String(c.date).slice(0,7);mo.has(k)||mo.set(k,[]);mo.get(k).push(c)});
  $('list').innerHTML=[...mo].map(([k,v])=>{const [y,m]=k.split('-').map(Number);return`<details data-m="${E(k)}" ${q||opn.has(k)?'open':''}><summary><h3>${E(new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}))}</h3><span class="s">${v.length} ${v.length===1?'case':'cases'}</span></summary>${v.map(card).join('')}</details>`}).join('')||'<p class="none">No cases match. Clear the search or change a filter.</p>';
  const x=picked().length;$('xn').textContent=x+(x===1?' case':' cases')+' will be exported';$('pdf').disabled=$('xls').disabled=!x;
  $('dls').innerHTML=['hospital','diagnosis','operation','consultant'].map(k=>`<datalist id="l-${k}">${[...new Set(all.map(c=>c[k]).filter(Boolean))].map(v=>`<option value="${E(v)}">`).join('')}</datalist>`).join('');
 }
-$('lg').innerHTML=R.map((r,i)=>`<span><i style="background:var(--r${i})"></i>${r}</span>`).join('');
-$('fr').innerHTML=$('xr').innerHTML='<option value="">All roles</option>'+R.map(r=>`<option>${r}</option>`).join('');
+for(const [i,a] of[['lg',R],['elg',ER]])$(i).innerHTML=a.map((r,i)=>`<span><i style="background:var(--r${i})"></i>${r}</span>`).join('');
+$('fr').innerHTML=$('xr').innerHTML='<option value="">All roles</option>'+[['Surgery',R],['Endoscopy',ER]].map(([g,a])=>`<optgroup label="${g}">${a.map(r=>`<option>${r}</option>`).join('')}</optgroup>`).join('');
 $('fp').innerHTML=$('xp').innerHTML='<option value="">All specialties</option>'+[...SP,NS].map(x=>`<option>${x}</option>`).join('');$('specialty').innerHTML='<option value="">Choose a specialty</option>'+SP.map(x=>`<option>${x}</option>`).join('');
 const seg=(n,a)=>a.map((r,i)=>`<label><input type="radio" name="${n}" id="${n}-${i}" value="${r}"><span>${r}</span></label>`).join('');
 $('urg').innerHTML=seg('urgency',U);$('rol').innerHTML=seg('role',R);
 $('cd').innerHTML=CD.map(g=>`<option value="${g}">${g?'Grade '+g:'Not graded'}</option>`).join('');
 ['per','fr','fp','fc','fs','xa','xb','xr','xp'].forEach(i=>$(i).addEventListener('change',render));$('q').addEventListener('input',render);
-$('ops').addEventListener('click',e=>{const b=e.target.closest('.op');if(b){$('q').value=b.dataset.op;$('fr').value=$('fp').value=$('fc').value='';go('cases')}});
+for(const i of['ops','eops'])$(i).addEventListener('click',e=>{const b=e.target.closest('.op');if(b){$('q').value=b.dataset.op;$('fr').value=$('fp').value=$('fc').value='';go('cases')}});
 $('sps').addEventListener('click',e=>{const b=e.target.closest('.op');if(b){$('fp').value=b.dataset.sp;$('q').value=$('fr').value=$('fc').value='';go('cases')}});
 $('list').addEventListener('click',e=>{const h=e.target.closest('summary');if(h){const d=h.parentNode,k=d.dataset.m;d.open?opn.delete(k):opn.add(k);return}const b=e.target.closest('.c');const c=b&&cases().find(x=>x.id===b.dataset.id);if(c){blank(c);go('entry')}});
 $('more').onclick=()=>{allOps=!allOps;render()};
@@ -658,11 +667,12 @@ $('goNew').onclick=()=>{if(edit)blank();go('entry')};$('goScan').onclick=()=>{if
 
 
 /* ---------- entry form */
-const F=$('fm'),val=k=>F.elements[k].value.trim(),setv=(k,v)=>{F.elements[k].value=v??''},mark=(k,on)=>F.querySelector(`[data-k=${k}]`).classList.toggle('chk',on);
+const F=$('fm'),val=k=>F.elements[k].value.trim(),setv=(k,v)=>{if(k==='role')v=fit(v,eMode);F.elements[k].value=v??'';if(k==='specialty')roles()},mark=(k,on)=>F.querySelector(`[data-k=${k}]`).classList.toggle('chk',on);
+let eMode=false;function roles(){const e=val('specialty')===EN;if(e===eMode)return;const old=val('role');eMode=e;$('rol').innerHTML=seg('role',e?ER:R);setv('role',old)}
 function suggest(){if(touched.has('specialty'))return;const g=guess(val('operation'),val('diagnosis'));setv('specialty',g);$('sg').hidden=!g;if(g)mark('specialty',false)}
 function blank(c){$('ptx').value='';$('pd').open=false;edit=c||null;F.reset();K.forEach(k=>{if(F.elements[k])setv(k,c?.[k]);mark(k,false)});if(!c){setv('date',iso(new Date));setv('urgency',U[0])}touched.clear();$('sg').hidden=true;if(c?.specialty)touched.add('specialty');else if(c)suggest();photos=[];thumbs();$('err').hidden=true;
  $('ft').textContent=c?'Edit entry':'New entry';$('save').textContent=c?'Save changes':'Save entry';$('del').hidden=!c;$('scan').hidden=!!c}
-F.addEventListener('input',e=>{touched.add(e.target.name);mark(e.target.name,false);if(e.target.name==='specialty')$('sg').hidden=true;if(['operation','diagnosis'].includes(e.target.name))suggest()});
+F.addEventListener('input',e=>{touched.add(e.target.name);mark(e.target.name,false);if(e.target.name==='specialty'){$('sg').hidden=true;roles()}if(['operation','diagnosis'].includes(e.target.name))suggest()});
 F.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
  const c=Object.fromEntries(K.map(k=>[k,val(k)])),need={date:'date',name:'patient name',hospital:'hospital',diagnosis:'diagnosis',operation:'operation',specialty:'specialty',role:'your role',consultant:'consultant'};
  c.ic=fic(c.ic);if(!c.ic&&!c.mrn)need.ic='IC number or MRN';const miss=K.filter(k=>need[k]&&!c[k]),er=m=>{$('err').textContent=m;$('err').hidden=false};
@@ -685,7 +695,7 @@ mrn:'mrn(?: ?no\\.?)?|r/?n(?: ?no\\.?)?|reg(?:istration|n)?\\.? ?(?:no|number)\\
 date:'date of (?:operation|surgery|procedure)|(?:operation|surgery|op) date|tarikh pembedahan|tarikh|date ?/ ?time|date',
 dx:OPP+'(?:diagnosis|dx)|final diagnosis|diagnosis|diagnosa|dx',
 op:'(?:name of |type of |title of )?(?:operation|procedure|surgery)(?: performed| done| name)?|op|nama pembedahan|pembedahan',
-sg:'(?:name of |operating |chief |main |primary )?surgeons?(?: name)?|operator|pakar bedah',
+sg:'(?:name of |operating |chief |main |primary )?surgeons?(?: name)?|operator|endoscopist|pakar bedah',
 a1:'(?:1st|first) (?:assistant|asst\\.?)|(?:assistant|asst\\.?) ?(?:1|i)',a2:'(?:2nd|second) (?:assistant|asst\\.?)|(?:assistant|asst\\.?) ?(?:2|ii)',
 as:'assistants?(?: surgeons?)?|assisted by|asst\\.?|pembantu',
 co:'consultant(?: in[- ]charge| surgeon)?|specialist(?: in[- ]charge)?|pakar',
@@ -728,7 +738,7 @@ $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(
 const FOUND='Filled {n} fields. Compare every field with the note, then save. Fields marked "check this" were not found.';
 function fill(text){const r=parseNote(text,$('me').value);let n=0;
  for(const k of K){const v=r[k];if(v==null||v===''||touched.has(k))continue;setv(k,k==='ic'?fic(v):v);mark(k,false);n++}
- suggest();for(const k of['date','urgency','name','ic','mrn','hospital','diagnosis','operation','specialty','role','consultant'])if(!touched.has(k))mark(k,k==='specialty'?!val(k):r[k]==null);
+ suggest();for(const k of['date','urgency','name','ic','mrn','hospital','diagnosis','operation','specialty','role','consultant'])if(!touched.has(k))mark(k,k==='specialty'||k==='role'?!val(k):r[k]==null);
  if(!touched.has('comp'))mark('comp',!r.compSeen);return n}
 async function ocr(b){const f=await(await api('upload/drive/v3/files?uploadType=multipart&ocrLanguage=en&fields=id',{method:'POST',...multi({name:'SurgiLog temporary scan',mimeType:'application/vnd.google-apps.document'},b)})).json();
  try{return await(await api('drive/v3/files/'+f.id+'/export?mimeType=text/plain')).text()}finally{await api('drive/v3/files/'+f.id,{method:'DELETE'}).catch(()=>toast('Delete "SurgiLog temporary scan" from your Drive. It could not be removed.'))}}
@@ -742,25 +752,26 @@ $('pgo').onclick=()=>{const x=$('ptx').value.trim();if(!x)return $('ptx').focus(
 /* ---------- export */
 for(const i of['me','prog'])$(i).addEventListener('change',()=>LS.set(uk(i),$(i).value.trim()));
 $('anon').checked=LS.get('anon',true);$('anon').onchange=()=>LS.set('anon',$('anon').checked);
-function picked(){const a=$('xa').value,b=$('xb').value,r=$('xr').value,z=$('xp').value;return cases().filter(c=>(!a||c.date>=a)&&(!b||c.date<=b)&&(!r||c.role===r)&&(!z||sp(c)===z)).reverse()}
+function picked(){const a=$('xa').value,b=$('xb').value,r=$('xr').value,z=$('xp').value;return cases().filter(c=>(!a||c.date>=a)&&(!b||c.date<=b)&&(!r||rl(c)===r)&&(!z||sp(c)===z)).reverse()}
 const js=async id=>{const e=document.createElement('script');e.textContent=$(id).textContent;document.head.append(e)};
 let lp;function libs(){return lp??=(async()=>{await Promise.all([js('lib-jspdf'),js('lib-xlsx')]);await js('lib-autotable')})().catch(e=>{lp=null;throw e})}
 const H=['No.','Date','Patient','IC number','MRN','Hospital','Diagnosis','Operation','Specialty','Urgency','Role','Consultant','Complications'];
 const mask=v=>!v?'':v.length>3?'***'+v.slice(-3):'***';
-function rows(l){const an=$('anon').checked,id=v=>an?mask(v):v;return l.map((c,i)=>[i+1,nice(c.date),an?c.name.split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+'.').join(''):c.name,id(c.ic),id(c.mrn),c.hospital,c.diagnosis,c.operation,sp(c),c.urgency,c.role,c.consultant,c.comp?c.comp+(c.cd?' (CD '+c.cd+')':''):'None'])}
-function summ(l){const m={};l.forEach(c=>{(m[c.operation]??=[0,0,0,0])[R.indexOf(c.role)]++});const b=Object.entries(m).map(([k,v])=>[k,...v,v.reduce((a,x)=>a+x,0)]).sort((a,b)=>b[5]-a[5]);b.push(['Total',...[1,2,3,4,5].map(i=>b.reduce((a,r)=>a+r[i],0))]);return b}
-const PH=['Specialty','Cases','% of cases','As surgeon'],SH=['Operation',...R,'Total'];
+function rows(l){const an=$('anon').checked,id=v=>an?mask(v):v;return l.map((c,i)=>[i+1,nice(c.date),an?c.name.split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+'.').join(''):c.name,id(c.ic),id(c.mrn),c.hospital,c.diagnosis,c.operation,sp(c),c.urgency,rl(c)||c.role,c.consultant,c.comp?c.comp+(c.cd?' (CD '+c.cd+')':''):'None'])}
+function summ(l,set){const m={};l.forEach(c=>{const i=set.indexOf(rl(c));(m[c.operation]??=[0,0,0,0,0])[i<0?4:i]++});const u=Object.values(m).some(v=>v[4]),b=Object.entries(m).map(([k,v])=>[k,...(u?v:v.slice(0,4)),v.reduce((a,x)=>a+x,0)]).sort((a,b)=>b.at(-1)-a.at(-1));b.push(['Total',...b[0].slice(1).map((_,i)=>b.reduce((a,r)=>a+r[i+1],0))]);return{head:[set===ER?'Endoscopy procedure':'Operation',...set,...(u?['Role not updated']:[]),'Total'],body:b}}
+const parts=l=>[[l.filter(c=>!isE(c)),R,'Summary'],[l.filter(isE),ER,'Endoscopy']].filter(x=>x[0].length).map(([a,set,n])=>({n,...summ(a,set)}));
+const PH=['Specialty','Cases','% of cases','As surgeon or performed'];
 function mkPdf(l){const d=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),t=x=>String(x).replace(/[–—]/g,'-').replace(/[‘’]/g,"'");
  d.setFont('helvetica','bold').setFontSize(18).text('SurgiLog: surgical logbook',14,17);d.setFont('helvetica','normal').setFontSize(10);
  d.text(t([$('me').value,$('prog').value].filter(Boolean).join(', ')||'Name: ______________________'),14,24);d.text(`${nice(l[0].date)} to ${nice(l.at(-1).date)}   |   ${l.length} cases   |   Exported ${nice(iso(new Date))}`,14,30);
  const st={theme:'grid',styles:{fontSize:7.5,cellPadding:1.5,textColor:20,overflow:'linebreak'},headStyles:{fillColor:[11,74,80],textColor:255},margin:{left:14,right:14,bottom:16}};
  d.autoTable({...st,startY:35,head:[PH],body:share(l).map(x=>[t(x[0]),x[1],x[3]+'%',x[2]])});
- d.autoTable({...st,startY:d.lastAutoTable.finalY+8,head:[SH],body:summ(l).map(r=>r.map(t)),didParseCell:c=>{if(c.section==='body'&&c.row.index===c.table.body.length-1)c.cell.styles.fontStyle='bold'}});
- d.autoTable({...st,styles:{...st.styles,fontSize:7,cellPadding:1.3},startY:d.lastAutoTable.finalY+8,head:[H],body:rows(l).map(r=>r.map(t)),rowPageBreak:'avoid',columnStyles:{0:{cellWidth:8},1:{cellWidth:19},2:{cellWidth:22},3:{cellWidth:22},4:{cellWidth:18},9:{cellWidth:18},10:{cellWidth:17}}});
+ for(const q of parts(l))d.autoTable({...st,startY:d.lastAutoTable.finalY+8,head:[q.head],body:q.body.map(r=>r.map(t)),didParseCell:c=>{if(c.section==='body'&&c.row.index===c.table.body.length-1)c.cell.styles.fontStyle='bold'}});
+ d.autoTable({...st,styles:{...st.styles,fontSize:7,cellPadding:1.3},startY:d.lastAutoTable.finalY+8,head:[H],body:rows(l).map(r=>r.map(t)),rowPageBreak:'avoid',columnStyles:{0:{cellWidth:8},1:{cellWidth:19},2:{cellWidth:22},3:{cellWidth:22},4:{cellWidth:18},9:{cellWidth:18},10:{cellWidth:21}}});
  let y=d.lastAutoTable.finalY+20;if(y>188){d.addPage();y=30}d.text('Supervisor name: __________________________     Signature: __________________________     Date: ________________',14,y);
  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFontSize(8).text(`Page ${i} of ${n}`,283,203,{align:'right'})}return d.output('blob')}
 function mkXls(l){const w=XLSX.utils.book_new(),a=XLSX.utils.aoa_to_sheet([[...H,'Clavien-Dindo','Notes'],...rows(l).map((r,i)=>{const c=l[i];r[1]=c.date;r[12]=c.comp||'None';return[...r,c.cd||'',c.notes||'']})]);a['!cols']=[5,12,24,17,14,24,30,34,24,12,16,20,28,14,40].map(wch=>({wch}));a['!autofilter']={ref:a['!ref']};
- const b=XLSX.utils.aoa_to_sheet([SH,...summ(l)]);b['!cols']=[36,10,15,17,10,8].map(wch=>({wch}));XLSX.utils.book_append_sheet(w,a,'Cases');XLSX.utils.book_append_sheet(w,b,'Summary');const z=XLSX.utils.aoa_to_sheet([PH,...share(l).map(x=>[x[0],x[1],{t:'n',v:x[1]/l.length,z:'0.0%'},x[2]])]);z['!cols']=[26,10,12,12].map(wch=>({wch}));XLSX.utils.book_append_sheet(w,z,'Specialties');
+ XLSX.utils.book_append_sheet(w,a,'Cases');for(const q of parts(l)){const b=XLSX.utils.aoa_to_sheet([q.head,...q.body]);b['!cols']=[36,24,28,17,14,16,8].map(wch=>({wch}));XLSX.utils.book_append_sheet(w,b,q.n)}const z=XLSX.utils.aoa_to_sheet([PH,...share(l).map(x=>[x[0],x[1],{t:'n',v:x[1]/l.length,z:'0.0%'},x[2]])]);z['!cols']=[26,10,12,12].map(wch=>({wch}));XLSX.utils.book_append_sheet(w,z,'Specialties');
  return new Blob([XLSX.write(w,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 async function out(ext,mk){const say=m=>$('xs').textContent=m,l=picked();if(!l.length)return;say('Preparing the file…');
  try{await libs()}catch{return say('The export tools did not load. Check your connection and try again.')}
@@ -771,7 +782,7 @@ $('ifile').onchange=async e=>{const f=e.target.files[0],say=m=>$('is').textConte
   if(q.some(x=>/^\*\*\*/.test(x['IC number']||x.MRN||'')))return say('Names and IDs are hidden in this file. Export it again with "Hide identity" unticked.');
   const key=c=>[c.date,c.ic||c.mrn,c.operation].join('|').toLowerCase(),have=new Set(cases().map(key)),add=[];
   q.forEach((x,i)=>{const c={date:x.Date,urgency:x.Urgency,name:x.Patient,ic:fic(x['IC number']),mrn:x.MRN||x['Patient ID']||'',hospital:x.Hospital,diagnosis:x.Diagnosis,operation:x.Operation,specialty:SP.includes(x.Specialty)?x.Specialty:'',role:x.Role,consultant:x.Consultant,comp:x.Complications==='None'?'':x.Complications,cd:x['Clavien-Dindo'],notes:x.Notes};for(const k in c)c[k]=String(c[k]??'');
-   if(!/^\d{4}-\d\d-\d\d$/.test(c.date)||!c.operation||!R.includes(c.role)||have.has(key(c)))return;have.add(key(c));add.push({...c,id:'c'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,5)})});
+   if(!/^\d{4}-\d\d-\d\d$/.test(c.date)||!c.operation||![...R,...ER].includes(c.role)||have.has(key(c)))return;have.add(key(c));add.push({...c,id:'c'+Date.now().toString(36)+i.toString(36)+Math.random().toString(36).slice(2,5)})});
   if(add.length)await put(...add);say(`${add.length} cases added. ${q.length-add.length} skipped as already logged or incomplete.`)}catch(x){say('Not imported. '+why(x))}};
 $('pdf').onclick=()=>out('pdf',mkPdf);$('xls').onclick=()=>out('xlsx',mkXls);
 

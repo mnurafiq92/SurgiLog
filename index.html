@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SurgiLog</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b4a50">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="surgilog-192.png"><link rel="apple-touch-icon" href="surgilog-192.png"><meta name="theme-color" content="#0b4a50">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src data:; img-src 'self' blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <style>
@@ -26,10 +26,9 @@ body.out{background:var(--drape);padding:0}body.out>:not(#login):not(#toast):not
 #login{min-height:100dvh;display:grid;align-content:center;gap:18px;color:#fff;max-width:460px;margin:auto;padding:32px 24px}#login strong{font-size:clamp(52px,15vw,72px);line-height:1;letter-spacing:-.03em}#login p{font-size:18px}#login .b{min-height:56px;font-size:17px;background:#fff;color:#10272a;border-color:#fff}#login .t{color:#fff;justify-self:start}#login .s{color:var(--pale);font-size:15px}
 #who{display:flex;align-items:center;gap:8px}#out{color:#fff}
 </style></head><body class="out">
-<div id="login"><strong>SurgiLog</strong><p>Your surgical logbook, kept in your own Google Drive.</p>
+<div id="login"><img src="surgilog-192.png" alt="" width="96" height="96" style="border-radius:22px;box-shadow:0 6px 20px #0005"><strong>SurgiLog</strong><p>Your surgical logbook, kept in your own Google Drive.</p>
 <button class="b" id="gin">Sign in with Google</button><p id="lm" role="alert" class="s"></p>
 <button class="b" id="inst" hidden style="background:transparent;color:#fff;border-color:#5b8c90">Install SurgiLog</button>
-<button class="t" id="demo">Try it with made-up cases</button>
 <p class="s">SurgiLog can only open files it creates in your Drive. Patient details are confidential: keep identifiable data only if your hospital allows it, and lock your phone and Google account.</p></div>
 <style>
 header{background:var(--drape);color:#fff}
@@ -40,7 +39,6 @@ nav a{color:var(--pale);text-decoration:none;font-size:14px;font-weight:600;disp
 nav a[aria-current]{background:#fff;color:#0b4a50}
 nav svg,.b svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:760px){body{padding-bottom:40px}nav{position:static;padding:0;gap:4px;display:flex}nav a{display:flex;align-items:center;min-height:44px;padding:0 14px}}
-#smp{background:var(--bg);font-size:14px}#smp .w{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 <header><div class="w"><h1>SurgiLog</h1>
 <nav aria-label="Main">
@@ -49,7 +47,7 @@ nav svg,.b svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width
 <a href="#cases"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Cases</a>
 <a href="#export"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
 </nav><button class="t" id="out">Sign out</button></div></header>
-<div id="smp" hidden><div class="w"><span>Demo with made-up cases. Nothing is saved.</span><button class="t" id="rmS">Sign in</button></div></div>
+
 
 <style>
 .hero{background:var(--drape);color:#fff;padding-block:14px 26px}
@@ -581,32 +579,16 @@ const ago=n=>{const d=new Date;d.setDate(d.getDate()-n);return iso(d)};
 const nice=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('slog-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('slog-'+k,JSON.stringify(v))}catch{}}};
 const A='Hospital Seri Murni',B='Hospital Bukit Damai';
-const SAMPLES=[
-[3,1,'Farid Hakimi','SM104482',A,'Acute appendicitis','Laparoscopic appendicectomy',0,'Mr Tan W. K.','',''],
-[6,0,'Lim Siew Ching','SM103917',A,'Symptomatic gallstones','Laparoscopic cholecystectomy',1,'Ms Aisyah R.','',''],
-[11,1,'Ravi Kumaran','SM104120',A,'Perforated gastric ulcer','Exploratory laparotomy',1,'Mr Tan W. K.','Superficial wound infection','II'],
-[15,0,'Noraini Salleh','BD220871',B,'Right inguinal hernia','Open inguinal hernia repair',0,'Ms Aisyah R.','',''],
-[22,0,'Wong Kah Meng','BD220655',B,'Sigmoid carcinoma','Anterior resection',2,'Mr Devan S.','Anastomotic leak','IIIb'],
-[29,1,'Siti Khadijah Omar','SM102984',A,'Acute appendicitis','Laparoscopic appendicectomy',0,'Mr Devan S.','',''],
-[41,0,'Anita Pereira','SM102611',A,'Obesity, BMI 43','Laparoscopic sleeve gastrectomy',2,'Ms Aisyah R.','',''],
-[48,0,'Hafiz Zulkifli','BD219874',B,'Left inguinal hernia','Open inguinal hernia repair',0,'Mr Tan W. K.','Scrotal haematoma','I'],
-[63,0,'Chong Mei Yee','SM101930',A,'Symptomatic gallstones','Laparoscopic cholecystectomy',0,'Ms Aisyah R.','',''],
-[77,1,'Muthu Selvam','SM101522',A,'Acute appendicitis','Laparoscopic appendicectomy',1,'Mr Tan W. K.','',''],
-[96,0,'Rosnah Ibrahim','BD218209',B,'Obesity, BMI 46','Laparoscopic sleeve gastrectomy',3,'Ms Aisyah R.','',''],
-[118,1,'Jason Gomez','SM100738',A,'Adhesive bowel obstruction','Exploratory laparotomy',1,'Mr Devan S.','',''],
-[151,0,'Zainab Yusof','SM100214',A,'Acute calculous cholecystitis','Laparoscopic cholecystectomy',1,'Mr Tan W. K.','',''],
-[203,1,'Lee Jun Hao','BD215530',B,'Acute appendicitis','Laparoscopic appendicectomy',2,'Mr Devan S.','','']
-].map((r,i)=>({id:'sample-'+i,date:ago(r[0]),urgency:U[r[1]],name:r[2],ic:'000000-00-'+String(i+1).padStart(4,'0'),mrn:r[3],hospital:r[4],diagnosis:r[5],operation:r[6],specialty:guess(r[6],r[5]),role:R[r[7]],consultant:r[8],comp:r[9],cd:r[10],notes:''}));
-let stored=new Map,demo=false,tok=null,me={},fileId=null,q$=Promise.resolve(),edit=null,allOps=false,opn=new Set,photos=[],touched=new Set,opF='',busy=false;
+let stored=new Map,tok=null,me={},fileId=null,q$=Promise.resolve(),edit=null,allOps=false,opn=new Set,photos=[],touched=new Set,opF='',busy=false;
 const cases=()=>[...stored.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 /* 12 digits are shown as an IC; older entries had one ID field that could hold either */
 const fic=v=>{const d=String(v||'').replace(/[\s-]/g,'');return/^\d{12}$/.test(d)?d.slice(0,6)+'-'+d.slice(6,8)+'-'+d.slice(8):String(v||'')};
 const norm=c=>c.ic===undefined?(/^\d{6}-?\d{2}-?\d{4}$/.test(String(c.mrn||'').trim())?{...c,ic:fic(c.mrn),mrn:''}:{...c,ic:''}):c;
-const isS=c=>demo&&String(c.id).startsWith('sample-');
+
 
 /* ---------- Google sign-in */
 const SCOPE='https://www.googleapis.com/auth/drive.file',SS={get(){try{return JSON.parse(sessionStorage.getItem('slog-t'))}catch{return null}},set(v){try{v?sessionStorage.setItem('slog-t',JSON.stringify(v)):sessionStorage.removeItem('slog-t')}catch{}}};
-const uk=k=>k+'-'+(me.mail||'demo');let wait=null;
+const uk=k=>k+'-'+(me.mail||'me');let wait=null;
 function signIn(){if(tok&&tok.exp>Date.now()+60000)return Promise.resolve(tok.t);if(wait)return wait;
  wait=new Promise((y,n)=>{const o=window.google?.accounts?.oauth2;if(!o)return n({code:'gsi'});
   o.initTokenClient({client_id:window.SURGILOG_CLIENT_ID,scope:SCOPE,login_hint:me.mail,callback:a=>{if(a.error)return n({code:a.error});if(!o.hasGrantedAllScopes(a,SCOPE))return n({code:'scope'});tok={t:a.access_token,exp:Date.now()+a.expires_in*1000};y(tok.t)},error_callback:e=>n({code:e.type})}).requestAccessToken({prompt:''})}).finally(()=>wait=null);return wait}
@@ -620,19 +602,19 @@ function change(f){const run=async()=>{const d=await readAll();f(d.cases);const 
   if(fileId)await api('upload/drive/v3/files/'+fileId+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:b});
   else{const p=await(await api('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'SurgiLog',mimeType:'application/vnd.google-apps.folder'})})).json();fileId=(await(await api('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',...multi({name:'surgilog-data.json',parents:[p.id],appProperties:{surgilog:'data'}},b)})).json()).id}
   take(d);render()};const p=q$.then(run,run);q$=p.catch(()=>{});return p}
-async function put(...a){if(demo){a.forEach(c=>stored.set(c.id,c));render()}else await change(m=>a.forEach(c=>m[c.id]=c))}
-async function drop(c){if(demo){stored.delete(c.id);render()}else await change(m=>{delete m[c.id]})}
+async function put(...a){await change(m=>a.forEach(c=>m[c.id]=c))}
+async function drop(c){await change(m=>{delete m[c.id]})}
 const why=e=>({gsi:'Google sign-in did not load. Check your connection and reload.',popup_closed:'Sign-in was closed before it finished.',popup_failed_to_open:'Your browser blocked the Google window. Allow pop-ups for this page, then try again.',access_denied:'Google sign-in was not allowed. If the app is still in testing, ask its owner to add your email.',scope:'SurgiLog needs the Google Drive box ticked to save your cases. Sign in again and tick it.',bad:'The logbook file in your Drive could not be read. It has not been changed.',401:'Your sign-in ended. Try again to sign in.',403:'Google Drive refused the request. Check that the Drive API is turned on and that your Drive is not full.'})[e?.code]||'Google Drive could not be reached. Check your connection and try again.';
-async function enter(){const u=(await(await api('drive/v3/about?fields=user(displayName,emailAddress)')).json()).user||{};me={mail:u.emailAddress,name:u.displayName};SS.set(tok);take(await readAll());demo=false;open2()}
+async function enter(){const u=(await(await api('drive/v3/about?fields=user(displayName,emailAddress)')).json()).user||{};me={mail:u.emailAddress,name:u.displayName};SS.set(tok);take(await readAll());open2()}
 function open2(){document.body.classList.remove('out');$('me').value=LS.get(uk('me'),me.name||'');$('prog').value=LS.get(uk('prog'),'');opn.clear();blank();location.hash='dashboard';show();$('lm').textContent='';idle()}
-function signOut(m){tok=null;me={};SS.set(null);fileId=null;stored=new Map;demo=false;blank();render();$('ptx').value='';$('xa').value=$('xb').value=$('xr').value=$('xp').value='';document.body.classList.add('out');$('lm').textContent=m||'';clearTimeout(it)}
-let it;function idle(){clearTimeout(it);if(!document.body.classList.contains('out')&&!demo)it=setTimeout(()=>signOut('Signed out after 15 minutes without activity.'),9e5)}
+function signOut(m){tok=null;me={};SS.set(null);fileId=null;stored=new Map;blank();render();$('ptx').value='';$('xa').value=$('xb').value=$('xr').value=$('xp').value='';document.body.classList.add('out');$('lm').textContent=m||'';clearTimeout(it)}
+let it;function idle(){clearTimeout(it);if(!document.body.classList.contains('out'))it=setTimeout(()=>signOut('Signed out after 15 minutes without activity.'),9e5)}
 for(const e of['pointerdown','keydown'])document.addEventListener(e,idle);
-$('gin').onclick=async()=>{const b=$('gin');if(!window.SURGILOG_CLIENT_ID)return $('lm').textContent='Google sign-in is not set up yet. Follow the setup guide, or try the made-up cases below.';b.disabled=true;$('lm').textContent='Opening Google…';try{await signIn();$('lm').textContent='Opening your logbook…';await enter()}catch(e){tok=null;$('lm').textContent=why(e)}b.disabled=false};
+$('gin').onclick=async()=>{const b=$('gin');if(!window.SURGILOG_CLIENT_ID)return $('lm').textContent='Google sign-in is not set up yet.';b.disabled=true;$('lm').textContent='Opening Google…';try{await signIn();$('lm').textContent='Opening your logbook…';await enter()}catch(e){tok=null;$('lm').textContent=why(e)}b.disabled=false};
 let ip;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});window.addEventListener('appinstalled',()=>$('inst').hidden=true);
 $('inst').onclick=async()=>{const p=ip;ip=null;$('inst').hidden=true;if(p){p.prompt();await p.userChoice}};
-$('demo').onclick=()=>{demo=true;me={};stored=new Map(SAMPLES.map(c=>[c.id,c]));open2()};
-$('out').onclick=()=>signOut();$('rmS').onclick=()=>signOut();
+
+$('out').onclick=()=>signOut();
 let tt;function toast(m,undo){const t=$('toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
 
 /* ---------- views */
@@ -644,7 +626,7 @@ document.querySelector('nav').addEventListener('click',e=>{const a=e.target.clos
 const dot=r=>`<i class="dot" style="background:var(--r${Math.max(0,R.indexOf(r))})"></i>`;
 const card=c=>`<button class="c" data-id="${E(c.id)}"><b>${E(c.operation)}</b><span class="s">${E(nice(c.date))}</span><span class="s">${E([c.name,c.ic&&'IC '+c.ic,c.mrn&&'MRN '+c.mrn,c.diagnosis].filter(Boolean).join(' · '))}</span><span class="s">${dot(c.role)}${E([c.role,sp(c),c.consultant,c.hospital,c.urgency].filter(Boolean).join(' · '))}</span>${c.comp?`<em>${E(c.comp)}${c.cd?' (Clavien-Dindo '+E(c.cd)+')':''}</em>`:''}</button>`;
 function render(){
- const all=cases();$('smp').hidden=!demo;
+ const all=cases();
  const p=+$('per').value,d=p?all.filter(c=>c.date>=ago(p)):all,n=d.length,cnt=f=>d.filter(f).length;
  $('tot').textContent=n;
  $('kpi').innerHTML=[[n?Math.round(100*cnt(c=>c.role===R[0])/n)+'%':'0%','as surgeon'],[cnt(c=>c.urgency===U[1]),'emergency'],[cnt(c=>c.comp),'complications']].map(x=>`<div><b>${x[0]}</b><span class="s">${x[1]}</span></div>`).join('');
@@ -689,7 +671,7 @@ F.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
  const same=cases().find(x=>x.id!==edit?.id&&(c.mrn&&x.mrn.toLowerCase()===c.mrn.toLowerCase()||c.ic&&x.ic===c.ic)&&x.date===c.date&&x.operation.toLowerCase()===c.operation.toLowerCase());
  if(same&&$('save').dataset.ok!==c.ic+c.mrn+c.date){$('save').dataset.ok=c.ic+c.mrn+c.date;return er('This patient, date and operation are already logged. Press save again to add it anyway.')}
  c.id=edit?.id||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);busy=true;$('save').disabled=true;
- try{await put(c);const was=edit;blank();go(was?'cases':'dashboard');toast(demo?'Added to the demo only':was?'Changes saved to Drive':'Case saved to Drive')}catch(x){er('Not saved. '+why(x))}
+ try{await put(c);const was=edit;blank();go(was?'cases':'dashboard');toast(was?'Changes saved to Drive':'Case saved to Drive')}catch(x){er('Not saved. '+why(x))}
  busy=false;$('save').disabled=false});
 $('cancel').onclick=()=>{const e=edit;blank();go(e?'cases':'dashboard')};
 $('del').onclick=async()=>{const c=edit;try{await drop(c);blank();go('cases');toast('Entry deleted',()=>put(c).catch(e=>toast('Not restored. '+why(e))))}catch(e){toast('Not deleted. '+why(e))}};
@@ -749,7 +731,7 @@ function fill(text){const r=parseNote(text,$('me').value);let n=0;
  if(!touched.has('comp'))mark('comp',!r.compSeen);return n}
 async function ocr(b){const f=await(await api('upload/drive/v3/files?uploadType=multipart&ocrLanguage=en&fields=id',{method:'POST',...multi({name:'SurgiLog temporary scan',mimeType:'application/vnd.google-apps.document'},b)})).json();
  try{return await(await api('drive/v3/files/'+f.id+'/export?mimeType=text/plain')).text()}finally{await api('drive/v3/files/'+f.id,{method:'DELETE'}).catch(()=>toast('Delete "SurgiLog temporary scan" from your Drive. It could not be removed.'))}}
-$('read').onclick=async()=>{const say=m=>$('ss').textContent=m,b=$('read'),mine=photos;if(demo)return say('Sign in to read photos. You can still try pasting text below.');b.disabled=true;say('Reading the photo in your Drive…');
+$('read').onclick=async()=>{const say=m=>$('ss').textContent=m,b=$('read'),mine=photos;b.disabled=true;say('Reading the photo in your Drive…');
  try{const t=[];for(const p of mine)t.push(await ocr(p));if(mine!==photos)return;const x=t.join('\n').replace(/﻿/g,'').trim();$('ptx').value=x;
   if(x.length<15)return say('No readable text was found. Try a sharper, straight-on photo, or type the details below.');
   const n=fill(x);say(n?FOUND.replace('{n}',n):'Text was found but no fields were recognised. Open the text below to copy what you need.')}catch(e){say('Photo not read. '+why(e))}finally{b.disabled=false}};
@@ -767,9 +749,9 @@ const mask=v=>!v?'':v.length>3?'***'+v.slice(-3):'***';
 function rows(l){const an=$('anon').checked,id=v=>an?mask(v):v;return l.map((c,i)=>[i+1,nice(c.date),an?c.name.split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+'.').join(''):c.name,id(c.ic),id(c.mrn),c.hospital,c.diagnosis,c.operation,sp(c),c.urgency,c.role,c.consultant,c.comp?c.comp+(c.cd?' (CD '+c.cd+')':''):'None'])}
 function summ(l){const m={};l.forEach(c=>{(m[c.operation]??=[0,0,0,0])[R.indexOf(c.role)]++});const b=Object.entries(m).map(([k,v])=>[k,...v,v.reduce((a,x)=>a+x,0)]).sort((a,b)=>b[5]-a[5]);b.push(['Total',...[1,2,3,4,5].map(i=>b.reduce((a,r)=>a+r[i],0))]);return b}
 const PH=['Specialty','Cases','% of cases','As surgeon'],SH=['Operation',...R,'Total'];
-function mkPdf(l){const d=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),s=l.some(isS),t=x=>String(x).replace(/[–—]/g,'-').replace(/[‘’]/g,"'");
+function mkPdf(l){const d=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),t=x=>String(x).replace(/[–—]/g,'-').replace(/[‘’]/g,"'");
  d.setFont('helvetica','bold').setFontSize(18).text('SurgiLog: surgical logbook',14,17);d.setFont('helvetica','normal').setFontSize(10);
- d.text(t([$('me').value,$('prog').value].filter(Boolean).join(', ')||'Name: ______________________'),14,24);d.text(`${nice(l[0].date)} to ${nice(l.at(-1).date)}   |   ${l.length} cases   |   Exported ${nice(iso(new Date))}${s?'   |   Contains made-up sample cases':''}`,14,30);
+ d.text(t([$('me').value,$('prog').value].filter(Boolean).join(', ')||'Name: ______________________'),14,24);d.text(`${nice(l[0].date)} to ${nice(l.at(-1).date)}   |   ${l.length} cases   |   Exported ${nice(iso(new Date))}`,14,30);
  const st={theme:'grid',styles:{fontSize:7.5,cellPadding:1.5,textColor:20,overflow:'linebreak'},headStyles:{fillColor:[11,74,80],textColor:255},margin:{left:14,right:14,bottom:16}};
  d.autoTable({...st,startY:35,head:[PH],body:share(l).map(x=>[t(x[0]),x[1],x[3]+'%',x[2]])});
  d.autoTable({...st,startY:d.lastAutoTable.finalY+8,head:[SH],body:summ(l).map(r=>r.map(t)),didParseCell:c=>{if(c.section==='body'&&c.row.index===c.table.body.length-1)c.cell.styles.fontStyle='bold'}});
